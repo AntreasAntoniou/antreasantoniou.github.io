@@ -29,7 +29,7 @@
   <link rel="icon" type="image/jpeg" href="images/favicon-bot.jpeg">
   <link rel="apple-touch-icon" href="images/favicon-bot.jpeg">
 
-  <link rel="stylesheet" href="/styles.css?v=20261217-hero-cards-clickable">
+  <link rel="stylesheet" href="/styles.css?v=20261217-emerge-compact-reset">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1839,9 +1839,16 @@
   <div id="gol-presentation" class="gol-presentation" data-variant="16">
     <div id="gol-atmosphere" class="gol-atmosphere" aria-hidden="true"></div>
     <p id="gol-kicker" class="gol-kicker">Nature abhors a static portfolio.</p>
-    <button id="gol-control" class="gol-control" type="button" aria-label="Start Game of Life: EMERGE" aria-hidden="true" tabindex="-1">
+    <button id="gol-control" class="gol-control" type="button" aria-label="Start Game of Life: EMERGE" aria-describedby="gol-kicker" aria-hidden="true" tabindex="-1">
       <i id="gol-control-icon" class="fas fa-seedling" aria-hidden="true"></i>
       <span id="gol-control-label">EMERGE</span>
+    </button>
+    <button id="gol-reset" class="gol-control gol-reset" type="button" aria-label="Reset Game of Life" hidden aria-hidden="true" tabindex="-1">
+      <i class="fas fa-rotate-left" aria-hidden="true"></i>
+      <span>Reset</span>
+    </button>
+    <button id="gol-dismiss" class="gol-dismiss" type="button" aria-label="Dismiss EMERGE prompt" aria-hidden="true" tabindex="-1">
+      <span aria-hidden="true">&times;</span>
     </button>
   </div>
 
@@ -2023,6 +2030,6 @@
   </script>
   
   <!-- Game of Life Background -->
-  <script src="game-of-life.js?v=20260724-5s"></script>
+  <script src="game-of-life.js?v=20261217-compact-reset"></script>
 </body>
 </html>

@@ -88,8 +88,11 @@
       this.control = document.getElementById('gol-control');
       this.controlIcon = document.getElementById('gol-control-icon');
       this.controlLabel = document.getElementById('gol-control-label');
+      this.resetButton = document.getElementById('gol-reset');
+      this.dismissButton = document.getElementById('gol-dismiss');
       this.startInvitation = 'EMERGE';
       this.controlRevealed = false;
+      this.dismissed = false;
       this.discoveryTimer = null;
       this.loopTimer = null;
       this.dwellTimer = null;
@@ -151,27 +154,64 @@
       if (this.activated || this.reducedMotion.matches) return;
       this.activated = true;
       this.presentation?.classList.add('has-started');
+      this.presentation?.classList.remove('is-stopped');
+      this.setResetVisible(false);
       this.spawnInitialPatterns();
       this.resume();
-      this.setControlState('Pause Game of Life', true);
+      this.setControlState('Pause', true, 'Pause Game of Life', 'fas fa-pause');
+    }
+
+    stop() {
+      this.pause();
+      this.presentation?.classList.add('is-stopped');
+      this.setControlState('Resume', false, 'Resume Game of Life', 'fas fa-play');
+      this.setResetVisible(true);
+    }
+
+    reset() {
+      this.pause();
+      clearTimeout(this.dwellTimer);
+      this.lastDwellPos = null;
+      this.initGrid();
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.activated = false;
+      this.presentation?.classList.remove('has-started', 'is-stopped');
+      this.setResetVisible(false);
+      this.setStartInvitation();
+    }
+
+    dismiss() {
+      this.dismissed = true;
+      clearTimeout(this.discoveryTimer);
+      this.hideControl();
     }
 
     toggle() {
       if (!this.activated) {
         this.start();
       } else if (this.running) {
-        this.pause();
-        this.setControlState('Resume Game of Life', false);
+        this.stop();
       } else {
+        this.presentation?.classList.remove('is-stopped');
+        this.setResetVisible(false);
         this.resume();
-        this.setControlState('Pause Game of Life', true);
+        this.setControlState('Pause', true, 'Pause Game of Life', 'fas fa-pause');
       }
     }
 
-    setControlState(label, active) {
+    setResetVisible(visible) {
+      if (!this.resetButton) return;
+      this.resetButton.hidden = !visible;
+      this.resetButton.classList.toggle('is-revealed', visible);
+      this.resetButton.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      this.resetButton.tabIndex = visible ? 0 : -1;
+    }
+
+    setControlState(label, active, ariaLabel = label, iconClass) {
       if (this.controlLabel) this.controlLabel.textContent = label;
+      if (this.controlIcon && iconClass) this.controlIcon.className = iconClass;
       if (this.control) {
-        this.control.setAttribute('aria-label', label);
+        this.control.setAttribute('aria-label', ariaLabel);
         this.control.classList.toggle('is-active', active);
       }
     }
@@ -199,26 +239,35 @@
 
     scheduleDiscovery() {
       clearTimeout(this.discoveryTimer);
-      if (this.controlRevealed || this.reducedMotion.matches || !this.control) return;
+      if (this.dismissed || this.controlRevealed || this.reducedMotion.matches || !this.control) return;
       this.discoveryTimer = setTimeout(() => this.revealControl(), CONFIG.discoveryDelay);
     }
 
     revealControl() {
-      if (!this.control || this.reducedMotion.matches) return;
+      if (this.dismissed || !this.control || this.reducedMotion.matches) return;
       this.controlRevealed = true;
       this.presentation?.classList.add('is-revealed');
       this.control.classList.add('is-revealed');
       this.control.setAttribute('aria-hidden', 'false');
       this.control.tabIndex = 0;
+      if (this.dismissButton) {
+        this.dismissButton.setAttribute('aria-hidden', 'false');
+        this.dismissButton.tabIndex = 0;
+      }
     }
 
     hideControl() {
       if (!this.control) return;
       this.controlRevealed = false;
-      this.presentation?.classList.remove('is-revealed');
+      this.presentation?.classList.remove('is-revealed', 'is-stopped');
       this.control.classList.remove('is-revealed', 'is-active');
       this.control.setAttribute('aria-hidden', 'true');
       this.control.tabIndex = -1;
+      this.setResetVisible(false);
+      if (this.dismissButton) {
+        this.dismissButton.setAttribute('aria-hidden', 'true');
+        this.dismissButton.tabIndex = -1;
+      }
       this.setStartInvitation();
     }
 
@@ -291,6 +340,8 @@
     step() {
       const newGrid = this.createEmptyGrid();
       const newAges = this.createEmptyGrid();
+      let liveCount = 0;
+      let changed = false;
 
       for (let y = 0; y < this.rows; y++) {
         for (let x = 0; x < this.cols; x++) {
@@ -300,15 +351,22 @@
           if (alive && (neighbors === 2 || neighbors === 3)) {
             newGrid[y][x] = 1;
             newAges[y][x] = Math.min(this.ages[y][x] + 1, CONFIG.fadeSteps);
+            liveCount++;
           } else if (!alive && neighbors === 3) {
             newGrid[y][x] = 1;
             newAges[y][x] = 0;
+            liveCount++;
+          }
+
+          if (newGrid[y][x] !== alive) {
+            changed = true;
           }
         }
       }
 
       this.grid = newGrid;
       this.ages = newAges;
+      return { liveCount, changed };
     }
 
     getAccentRgb() {
@@ -347,14 +405,24 @@
         this.loopTimer = null;
         return;
       }
-      this.step();
+      const { liveCount, changed } = this.step();
       this.draw();
+      if (liveCount === 0 || !changed) {
+        this.stop();
+        return;
+      }
       this.loopTimer = setTimeout(() => this.loop(), CONFIG.updateInterval);
     }
 
     bindEvents() {
       if (this.control) {
         this.control.addEventListener('click', () => this.toggle());
+      }
+      if (this.resetButton) {
+        this.resetButton.addEventListener('click', () => this.reset());
+      }
+      if (this.dismissButton) {
+        this.dismissButton.addEventListener('click', () => this.dismiss());
       }
       document.addEventListener('click', (event) => {
         const target = event.target instanceof Element ? event.target : null;

@@ -23,11 +23,20 @@ test('publishes only the chosen rising nature introduction', () => {
   assert.match(home, />EMERGE</);
 });
 
-test('keeps the rising nature introduction fixed wherever the reader is', () => {
-  assert.match(css, /\[data-variant="16"\]\s*\{[\s\S]*?position:\s*fixed/);
-  assert.match(css, /\[data-variant="16"\][\s\S]*?border-top:/);
+test('keeps the EMERGE introduction compact in the bottom-right corner instead of a full-width bottom bar', () => {
+  const variant16 = css.match(/\[data-variant="16"\]\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(variant16, /position:\s*fixed/);
+  assert.match(variant16, /right:\s*1rem/);
+  assert.match(variant16, /bottom:\s*1rem/);
+  assert.match(variant16, /width:\s*auto/);
+  assert.doesNotMatch(variant16, /width:\s*100%/);
+  assert.doesNotMatch(variant16, /left:\s*0\b/);
   assert.doesNotMatch(css, /\[data-variant="11"\]|gol-presentation-picker/);
   assert.doesNotMatch(script, /PRESENTATIONS|presentationSelect|applyPresentation/);
+
+  const started = css.match(/\.gol-presentation\.has-started\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(started, /right:\s*1rem|inset:\s*auto\s+1rem\s+1rem\s+auto/);
+  assert.doesNotMatch(started, /50%/, 'active controls should stay tucked in the corner rather than floating over center content');
 });
 
 test('reveals EMERGE five seconds after the visit begins without activity resets', () => {
@@ -36,8 +45,19 @@ test('reveals EMERGE five seconds after the visit begins without activity resets
   assert.doesNotMatch(script, /registerActivity/);
 });
 
-test('versions the Game of Life script so returning visitors cannot keep stale reveal logic', () => {
-  assert.match(home, /<script src="game-of-life\.js\?v=20260724-5s"><\/script>/);
+test('versions the Game of Life script so returning visitors cannot keep stale reveal or reset logic', () => {
+  assert.match(home, /<script src="game-of-life\.js\?v=20261217-compact-reset"><\/script>/);
+});
+
+test('provides a reset button once EMERGE stops and clears the canvas back to a fresh state', () => {
+  assert.equal((home.match(/id="gol-reset"/g) ?? []).length, 1, 'should render one Reset button');
+  assert.match(home, /id="gol-reset"[^>]*hidden/);
+  assert.match(script, /this\.resetButton = document\.getElementById\('gol-reset'\)/);
+  assert.match(script, /this\.resetButton\.addEventListener\('click', \(\) => this\.reset\(\)\)/);
+  assert.match(script, /reset\(\)\s*\{[\s\S]*?this\.initGrid\(\)[\s\S]*?clearRect[\s\S]*?this\.activated = false[\s\S]*?this\.setStartInvitation\(\)/);
+  assert.match(script, /setResetVisible\(true\)/, 'stopping or pausing EMERGE should reveal the Reset button');
+  assert.match(script, /setResetVisible\(false\)/, 'running or resetting EMERGE should hide the Reset button');
+  assert.match(script, /liveCount === 0 \|\| !changed/, 'naturally extinguished or static boards should stop and surface Reset');
 });
 
 test('uses one non-blocking canvas across the whole viewport', () => {
