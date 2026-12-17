@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const nav = home.match(/<!-- Navigation -->\s*<nav class="nav">([\s\S]*?)<\/nav>/)?.[1] ?? '';
 
 test('exposes primary sections and full menu options including demos and leadership', () => {
@@ -52,6 +53,23 @@ test('surfaces TALI Visualizer and Cliphoard as New items at the top of the home
   assert.match(hero, /Cliphoard/);
   assert.match(hero, /href="https:\/\/cliphoard\.dev\/"/);
   assert.match(hero, /href="https:\/\/github\.com\/AntreasAntoniou\/cliphoard"/);
+});
+
+test('makes both TALI Visualizer and Cliphoard spotlight boxes clickable across the whole card while keeping secondary actions clickable', () => {
+  const heroUpdateBlock = styles.match(/\.hero-update\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(heroUpdateBlock, /position:\s*relative/, '.hero-update must establish positioning context for the stretched link');
+  assert.match(heroUpdateBlock, /cursor:\s*pointer/, '.hero-update must advertise clickability with pointer cursor');
+
+  const stretchedLinkBlock = styles.match(/\.hero-update__link::after\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(stretchedLinkBlock, /position:\s*absolute/, 'primary spotlight link must stretch across the entire card');
+  assert.match(stretchedLinkBlock, /inset:\s*0/, 'stretched primary link overlay must cover the full card bounds');
+
+  const secondaryBlock = styles.match(/\.hero-update__secondary\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(secondaryBlock, /position:\s*relative/, 'secondary actions (Demos / Source) must stack above the stretched card link');
+  assert.match(secondaryBlock, /z-index:\s*[2-9]/, 'secondary actions must sit at a higher z-index than the card overlay');
+
+  assert.match(styles, /\.hero-update:hover[\s\S]*?border-color:\s*var\(--accent\)/, 'hovering the card should highlight the border clearly');
+  assert.match(styles, /\.hero-update:has\(\.hero-update__link:focus-visible\)/, 'keyboard focus on the primary link should highlight the full card');
 });
 
 test('makes DAEDALUS prominent inside current work without crowding the hero', () => {
