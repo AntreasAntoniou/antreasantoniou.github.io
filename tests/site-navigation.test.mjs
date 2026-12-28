@@ -34,6 +34,7 @@ const expectedMenuLinks = [
   ['/#contact', 'Contact'],
   ['/tali/', 'TALI Visualizer'],
   ['https://cliphoard.dev/', 'Cliphoard'],
+  ['https://wikipriakon.com/', 'Wikipriakon'],
   ['/daedalus/', 'DAEDALUS'],
   ['/supervision/', 'Supervision'],
   ['/skills/', 'Agent Toolkit'],

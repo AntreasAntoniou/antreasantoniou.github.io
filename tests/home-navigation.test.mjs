@@ -28,6 +28,7 @@ test('exposes primary sections and full menu options including demos and leaders
     ['/#experience', 'Experience'],
     ['/tali/', 'TALI Visualizer'],
     ['https://cliphoard.dev/', 'Cliphoard'],
+    ['https://wikipriakon.com/', 'Wikipriakon'],
     ['/daedalus/', 'DAEDALUS'],
     ['/supervision/', 'Supervision'],
     ['/skills/', 'Agent Toolkit'],
@@ -42,17 +43,20 @@ test('exposes primary sections and full menu options including demos and leaders
   assert.match(nav, /<details class="site-nav-dropdown">/);
 });
 
-test('surfaces TALI Visualizer and Cliphoard as New items at the top of the homepage', () => {
+test('surfaces TALI Visualizer, Cliphoard, and Wikipriakon as New items at the top of the homepage', () => {
   const hero = home.match(/<!-- Hero Section -->([\s\S]*?)<!-- About Section/)?.[1] ?? '';
   assert.match(hero, /class="hero-updates"/);
-  assert.equal((hero.match(/class="hero-update"/g) ?? []).length, 2, 'should show two New spotlight items');
-  assert.equal((hero.match(/hero-update__badge[^>]*>New<\/span>/g) ?? []).length, 2, 'both spotlight items should carry a New badge');
+  assert.equal((hero.match(/class="hero-update"/g) ?? []).length, 3, 'should show three New spotlight items');
+  assert.equal((hero.match(/hero-update__badge[^>]*>New<\/span>/g) ?? []).length, 3, 'all three spotlight items should carry a New badge');
   assert.match(hero, /TALI Visualizer/);
   assert.match(hero, /href="\/tali\/"/);
   assert.match(hero, /href="\/#demos"/);
   assert.match(hero, /Cliphoard/);
   assert.match(hero, /href="https:\/\/cliphoard\.dev\/"/);
   assert.match(hero, /href="https:\/\/github\.com\/AntreasAntoniou\/cliphoard"/);
+  assert.match(hero, /Wikipriakon/);
+  assert.match(hero, /href="https:\/\/wikipriakon\.com\/"/);
+  assert.match(hero, /href="https:\/\/wikipriakon\.com\/open-archive"/);
 });
 
 test('makes both TALI Visualizer and Cliphoard spotlight boxes clickable across the whole card while keeping secondary actions clickable', () => {
